@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMDS Simulator - Training System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000000;
+            font-family: 'Courier New', Courier, monospace;
+            color: #00ff00;
+            padding: 20px;
+            line-height: 1.4;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #001a00;
+            border: 2px solid #00ff00;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #00ff00;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header .system-info {
+            font-size: 12px;
+            color: #00cc00;
+        }
+
+        .screen {
+            min-height: 500px;
+            padding: 15px;
+            background-color: #000000;
+            border: 1px solid #00ff00;
+            margin-bottom: 20px;
+        }
+
+        .input-line {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+        }
+
+        .prompt {
+            margin-right: 10px;
+            color: #00ff00;
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            background-color: #001a00;
+            border: none;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            padding: 5px;
+            flex: 1;
+            outline: none;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        input[type="text"]:focus {
+            background-color: #002200;
+        }
+
+        button {
+            background-color: #004400;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 8px 15px;
+            font-family: 'Courier New', Courier, monospace;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        button:hover {
+            background-color: #006600;
+        }
+
+        button:active {
+            background-color: #008800;
+        }
+
+        .menu-item {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+
+        .error {
+            color: #ff0000;
+            font-weight: bold;
+        }
+
+        .success {
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .warning {
+            color: #ffff00;
+        }
+
+        .highlight {
+            background-color: #003300;
+            padding: 2px 4px;
+        }
+
+        .divider {
+            border-top: 1px solid #00ff00;
+            margin: 10px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+
+        th, td {
+            border: 1px solid #00ff00;
+            padding: 5px 8px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #003300;
+            font-weight: bold;
+        }
+
+        .footer {
+            text-align: center;
+            padding-top: 10px;
+            border-top: 1px solid #00ff00;
+            font-size: 11px;
+            color: #00aa00;
+        }
+
+        .blink {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .help-text {
+            color: #00aaaa;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .field-label {
+            color: #00ffff;
+            display: inline-block;
+            width: 200px;
+        }
+
+        .field-value {
+            color: #00ff00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>INTEGRATED MAINTENANCE DATA SYSTEM (IMDS)</h1>
+            <div class="system-info">
+                TRAINING SIMULATOR v2.0 | User: <span id="username">TRAINEE</span> |
+                Date: <span id="current-date"></span> | Time: <span id="current-time"></span>
+            </div>
+        </div>
+
+        <div class="screen" id="screen">
+            <div id="output"></div>
+        </div>
+
+        <div class="input-line">
+            <span class="prompt">SELECTION:</span>
+            <input type="text" id="user-input" autocomplete="off" autofocus>
+            <button onclick="processInput()">ENTER</button>
+            <button onclick="clearScreen()">CLEAR</button>
+            <button onclick="goBack()">BACK</button>
+            <button onclick="showHelp()">HELP</button>
+        </div>
+
+        <div class="footer">
+            IMDS TRAINING SIMULATOR - FOR EDUCATIONAL PURPOSES ONLY - 2A5X2 AEROSPACE MAINTENANCE
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentScreen = 'main-menu';
+        let navigationHistory = [];
+        let sessionData = {
+            username: 'TRAINEE',
+            currentDate: new Date(),
+            currentJCN: null,
+            currentAircraft: null
+        };
+
+        // Initialize sample data in localStorage if not exists
+        function initializeData() {
+            if (!localStorage.getItem('imds_aircraft')) {
+                const sampleAircraft = [
+                    {
+                        tailNumber: '86-0001',
+                        mds: 'F-16C',
+                        serialNumber: '86-0001',
+                        parkingLocation: 'SPOT 12',
+                        status: 'FMC',
+                        orgCode: '555 AMU',
+                        lastInspection: '2025-10-15',
+                        flyingHours: 1245.5,
+                        landings: 856
+                    },
+                    {
+                        tailNumber: '88-0234',
+                        mds: 'F-16C',
+                        serialNumber: '88-0234',
+                        parkingLocation: 'SPOT 15',
+                        status: 'PMC',
+                        orgCode: '555 AMU',
+                        lastInspection: '2025-10-18',
+                        flyingHours: 2341.2,
+                        landings: 1523
+                    },
+                    {
+                        tailNumber: '90-0567',
+                        mds: 'F-16C',
+                        serialNumber: '90-0567',
+                        parkingLocation: 'SPOT 08',
+                        status: 'NMC',
+                        orgCode: '556 AMU',
+                        lastInspection: '2025-10-10',
+                        flyingHours: 3456.8,
+                        landings: 2145
+                    }
+                ];
+                localStorage.setItem('imds_aircraft', JSON.stringify(sampleAircraft));
+            }
+
+            if (!localStorage.getItem('imds_jcns')) {
+                const sampleJCNs = [
+                    {
+                        jcn: '23100001',
+                        tailNumber: '86-0001',
+                        wuc: '23400',
+                        discrepancy: 'LEFT MAIN LANDING GEAR HYDRAULIC LEAK',
+                        whenDiscovered: '2025-10-19',
+                        discoveredBy: 'SSgt Smith',
+                        status: 'OPEN',
+                        priority: '1',
+                        symbol: 'X',
+                        etic: '2025-10-22'
+                    },
+                    {
+                        jcn: '23100002',
+                        tailNumber: '90-0567',
+                        wuc: '11000',
+                        discrepancy: 'ENGINE VIBRATION EXCESSIVE AT IDLE',
+                        whenDiscovered: '2025-10-18',
+                        discoveredBy: 'A1C Johnson',
+                        status: 'OPEN',
+                        priority: '1',
+                        symbol: 'X',
+                        etic: '2025-10-21'
+                    },
+                    {
+                        jcn: '23100003',
+                        tailNumber: '88-0234',
+                        wuc: '42100',
+                        discrepancy: 'NAVIGATION LIGHT INOP',
+                        whenDiscovered: '2025-10-20',
+                        discoveredBy: 'SrA Williams',
+                        status: 'OPEN',
+                        priority: '3',
+                        symbol: '-',
+                        etic: '2025-10-23'
+                    }
+                ];
+                localStorage.setItem('imds_jcns', JSON.stringify(sampleJCNs));
+            }
+
+            if (!localStorage.getItem('imds_inspections')) {
+                const sampleInspections = [
+                    {
+                        type: 'PREFLIGHT',
+                        tailNumber: '86-0001',
+                        date: '2025-10-21',
+                        inspector: 'SSgt Davis',
+                        status: 'COMPLETE',
+                        discrepancies: 0
+                    },
+                    {
+                        type: 'PHASE',
+                        tailNumber: '88-0234',
+                        date: '2025-10-18',
+                        inspector: 'TSgt Martinez',
+                        status: 'IN-PROGRESS',
+                        discrepancies: 1
+                    }
+                ];
+                localStorage.setItem('imds_inspections', JSON.stringify(sampleInspections));
+            }
+        }
+
+        // Update date and time
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('current-date').textContent = now.toLocaleDateString('en-US');
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('en-US', {hour: '2-digit', minute: '2-digit'});
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            initializeData();
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            showMainMenu();
+        };
+
+        // Display functions
+        function displayOutput(content) {
+            document.getElementById('output').innerHTML = content;
+            document.getElementById('user-input').focus();
+        }
+
+        function appendOutput(content) {
+            document.getElementById('output').innerHTML += content;
+        }
+
+        function clearScreen() {
+            document.getElementById('output').innerHTML = '';
+            document.getElementById('user-input').value = '';
+        }
+
+        function goBack() {
+            if (navigationHistory.length > 0) {
+                const previousScreen = navigationHistory.pop();
+                currentScreen = previousScreen;
+                loadScreen(currentScreen);
+            } else {
+                showMainMenu();
+            }
+        }
+
+        function showHelp() {
+            const helpContent = `
+                <div class="highlight">
+                <h3>IMDS SIMULATOR - HELP GUIDE</h3>
+                </div>
+                <div class="divider"></div>
+                <p><strong>NAVIGATION:</strong></p>
+                <p>- Enter the option number and press ENTER to navigate</p>
+                <p>- Use the BACK button to return to previous screen</p>
+                <p>- Use the CLEAR button to clear the screen</p>
+                <p>- Type 'M' or 'MENU' to return to main menu</p>
+                <div class="divider"></div>
+                <p><strong>MAIN MENU OPTIONS:</strong></p>
+                <p>012 - JOB CONTROL NUMBER (JCN) OPERATIONS</p>
+                <p>022 - STATUS AND POSITIONING</p>
+                <p>023 - MAINTENANCE QUERIES</p>
+                <p>051 - INSPECTION DOCUMENTATION</p>
+                <p>099 - SYSTEM INFORMATION</p>
+                <div class="divider"></div>
+                <p><strong>COMMON COMMANDS:</strong></p>
+                <p>M - Return to Main Menu</p>
+                <p>Q - Quit current operation</p>
+                <p>H - Help</p>
+                <p>C - Clear screen</p>
+                <div class="divider"></div>
+                <p class="success">Press BACK or type 'M' to return to main menu</p>
+            `;
+            displayOutput(helpContent);
+        }
+
+        // Main Menu
+        function showMainMenu() {
+            currentScreen = 'main-menu';
+            navigationHistory = [];
+            const content = `
+                <div class="highlight">
+                <h2>IMDS MAIN MENU</h2>
+                </div>
+                <div class="divider"></div>
+                <p>Select an option by entering the corresponding number:</p>
+                <div class="divider"></div>
+                <div class="menu-item">012 - JOB CONTROL NUMBER (JCN) OPERATIONS</div>
+                <div class="menu-item">022 - STATUS AND POSITIONING</div>
+                <div class="menu-item">023 - MAINTENANCE QUERIES</div>
+                <div class="menu-item">051 - INSPECTION DOCUMENTATION</div>
+                <div class="menu-item">099 - SYSTEM INFORMATION</div>
+                <div class="divider"></div>
+                <p class="help-text">Type an option number and press ENTER, or click HELP for assistance</p>
+            `;
+            displayOutput(content);
+        }
+
+        // Job Control Number Menu (Option 012)
+        function showJCNMenu() {
+            currentScreen = 'jcn-menu';
+            const content = `
+                <div class="highlight">
+                <h2>JOB CONTROL NUMBER OPERATIONS</h2>
+                </div>
+                <div class="divider"></div>
+                <p>Select a JCN operation:</p>
+                <div class="divider"></div>
+                <div class="menu-item">1 - CREATE NEW JCN</div>
+                <div class="menu-item">2 - VIEW EXISTING JCN</div>
+                <div class="menu-item">3 - LIST ALL OPEN JCNs</div>
+                <div class="menu-item">4 - CLOSE JCN</div>
+                <div class="menu-item">5 - ADD CORRECTIVE ACTION</div>
+                <div class="menu-item">M - RETURN TO MAIN MENU</div>
+                <div class="divider"></div>
+                <p class="help-text">Enter selection:</p>
+            `;
+            displayOutput(content);
+        }
+
+        // Create JCN Screen
+        function showCreateJCN() {
+            currentScreen = 'create-jcn';
+            const content = `
+                <div class="highlight">
+                <h2>CREATE NEW JCN</h2>
+                </div>
+                <div class="divider"></div>
+                <p>Enter the following information (format: FIELD:VALUE)</p>
+                <p class="help-text">Example: TAIL:86-0001,WUC:23400,DISC:HYDRAULIC LEAK,PRI:1</p>
+                <div class="divider"></div>
+                <p><span class="field-label">Required Fields:</span></p>
+                <p>TAIL - Aircraft Tail Number (e.g., 86-0001)</p>
+                <p>WUC - Work Unit Code (5-digit code)</p>
+                <p>DISC - Discrepancy Description</p>
+                <p>PRI - Priority (1=Emergency, 2=Urgent, 3=Routine)</p>
+                <p>SYM - Symbol (X=Cannot fly, -=Can fly)</p>
+                <div class="divider"></div>
+                <p class="warning">Enter complete JCN data or type 'M' to cancel:</p>
+            `;
+            displayOutput(content);
+        }
+
+        // View JCN
+        function showViewJCN() {
+            currentScreen = 'view-jcn';
+            const content = `
+                <div class="highlight">
+                <h2>VIEW JCN</h2>
+                </div>
+                <div class="divider"></div>
+                <p>Enter JCN number to view (e.g., 23100001) or type 'M' to cancel:</p>
+            `;
+            displayOutput(content);
+        }
+
+        // List all JCNs
+        function listAllJCNs() {
+            const jcns = JSON.parse(localStorage.getItem('imds_jcns')) || [];
+            let content = `
+                <div class="highlight">
+                <h2>OPEN JOB CONTROL NUMBERS</h2>
+                </div>
+                <div class="divider"></div>
+            `;
+
+            if (jcns.length === 0) {
+                content += '<p class="warning">NO OPEN JCNs FOUND</p>';
+            } else {
+                content += '<table>';
+                content += '<tr><th>JCN</th><th>TAIL</th><th>WUC</th><th>DISCREPANCY</th><th>PRI</th><th>SYM</th><th>STATUS</th><th>ETIC</th></tr>';
+
+                jcns.forEach(jcn => {
+                    const rowClass = jcn.priority === '1' ? 'error' : '';
+                    content += `<tr class="${rowClass}">
+                        <td>${jcn.jcn}</td>
+                        <td>${jcn.tailNumber}</td>
+                        <td>${jcn.wuc}</td>
+                        <td>${jcn.discrepancy}</td>
+                        <td>${jcn.priority}</td>
+                        <td>${jcn.symbol}</td>
+                        <td>${jcn.status}</td>
+                        <td>${jcn.etic}</td>
+                    </tr>`;
+                });
+
+                content += '</table>';
+            }
+
+            content += '<div class="divider"></div>';
+            content += '<p class="help-text">Enter JCN number to view details, or press BACK</p>';
+
+            displayOutput(content);
+        }
+
+        // Status and Positioning Menu (Option 022)
+        function showStatusMenu() {
+            currentScreen = 'status-menu';
+            const content = `
+                <div class="highlight">
+                <h2>STATUS AND POSITIONING</h2>
+                </div>
+                <div class="divider"></div>
+                <p>Select an option:</p>
+                <div class="divider"></div>
+                <div class="menu-item">1 - VIEW AIRCRAFT STATUS</div>
+                <div class="menu-item">2 - UPDATE AIRCRAFT STATUS</div>
+                <div class="menu-item">3 - VIEW ALL AIRCRAFT</div>
+                <div class="menu-item">4 - VIEW BY STATUS (FMC/PMC/NMC)</div>
+                <div class="menu-item">M - RETURN TO MAIN MENU</div>
+                <div class="divider"></div>
+                <p class="help-text">Enter selection:</p>
+            `;
+            displayOutput(content);
+        }
+
+        // View all aircraft
+        function viewAllAircraft() {
+            const aircraft = JSON.parse(localStorage.getItem('imds_aircraft')) || [];
+            let content = `
+                <div class="highlight">
+                <h2>AIRCRAFT STATUS BOARD</h2>
+                </div>
+                <div class="divider"></div>
+            `;
+
+            if (aircraft.length === 0) {
+                content += '<p class="warning">NO AIRCRAFT FOUND</p>';
+            } else {
+                content += '<table>';
+                content += '<tr><th>TAIL</th><th>MDS</th><th>STATUS</th><th>LOCATION</th><th>ORG</th><th>HRS</th><th>LDGS</th></tr>';
+
+                aircraft.forEach(ac => {
+                    let statusClass = '';
+                    if (ac.status === 'FMC') statusClass = 'success';
+                    else if (ac.status === 'NMC') statusClass = 'error';
+                    else if (ac.status === 'PMC') statusClass = 'warning';
+
+                    content += `<tr>
+                        <td>${ac.tailNumber}</td>
+                        <td>${ac.mds}</td>
+                        <td class="${statusClass}">${ac.status}</td>
+                        <td>${ac.parkingLocation}</td>
+                        <td>${ac.orgCode}</td>
+                        <td>${ac.flyingHours}</td>
+                        <td>${ac.landings}</td>
+                    </tr>`;
+                });
+
+                content += '</table>';
+                content += '<div class="divider"></div>';
+                content += '<p class="help-text"><strong>STATUS CODES:</strong></p>';
+                content += '<p><span class="success">FMC</span> - Fully Mission Capable</p>';
+                content += '<p><span class="warning">PMC</span> - Partially Mission Capable</p>';
+                content += '<p><span class="error">NMC</span> - Not Mission Capable</p>';
+            }
+
+            displayOutput(content);
+        }
+
+        // Maintenance Queries Menu (Option 023)
+        function showQueriesMenu() {
+            currentScreen = 'queries-menu';
+            const content = `
+                <div class="highlight">
+                <h2>MAINTENANCE QUERIES</h2>
+                </div>
+                <div class="divider"></div>
+                <p>Select query type:</p>
+                <div class="divider"></div>
+                <div class="menu-item">1 - QUERY BY TAIL NUMBER</div>
+                <div class="menu-item">2 - QUERY BY JCN</div>
+                <div class="menu-item">3 - QUERY BY WUC</div>
+                <div class="menu-item">4 - QUERY BY DATE RANGE</div>
+                <div class="menu-item">5 - AIRCRAFT HISTORY</div>
+                <div class="menu-item">M - RETURN TO MAIN MENU</div>
+                <div class="divider"></div>
+                <p class="help-text">Enter selection:</p>
+            `;
+            displayOutput(content);
+        }
+
+        // Inspection Documentation Menu (Option 051)
+        function showInspectionMenu() {
+            currentScreen = 'inspection-menu';
+            const content = `
+                <div class="highlight">
+                <h2>INSPECTION DOCUMENTATION</h2>
+                </div>
+                <div class="divider"></div>
+                <p>Select inspection operation:</p>
+                <div class="divider"></div>
+                <div class="menu-item">1 - CREATE PREFLIGHT INSPECTION</div>
+                <div class="menu-item">2 - CREATE POSTFLIGHT INSPECTION</div>
+                <div class="menu-item">3 - CREATE PHASE INSPECTION</div>
+                <div class="menu-item">4 - VIEW INSPECTION RECORDS</div>
+                <div class="menu-item">5 - COMPLETE INSPECTION</div>
+                <div class="menu-item">M - RETURN TO MAIN MENU</div>
+                <div class="divider"></div>
+                <p class="help-text">Enter selection:</p>
+            `;
+            displayOutput(content);
+        }
+
+        // View inspections
+        function viewInspections() {
+            const inspections = JSON.parse(localStorage.getItem('imds_inspections')) || [];
+            let content = `
+                <div class="highlight">
+                <h2>INSPECTION RECORDS</h2>
+                </div>
+                <div class="divider"></div>
+            `;
+
+            if (inspections.length === 0) {
+                content += '<p class="warning">NO INSPECTION RECORDS FOUND</p>';
+            } else {
+                content += '<table>';
+                content += '<tr><th>TYPE</th><th>TAIL</th><th>DATE</th><th>INSPECTOR</th><th>STATUS</th><th>DISCREPS</th></tr>';
+
+                inspections.forEach(insp => {
+                    content += `<tr>
+                        <td>${insp.type}</td>
+                        <td>${insp.tailNumber}</td>
+                        <td>${insp.date}</td>
+                        <td>${insp.inspector}</td>
+                        <td>${insp.status}</td>
+                        <td>${insp.discrepancies}</td>
+                    </tr>`;
+                });
+
+                content += '</table>';
+            }
+
+            content += '<div class="divider"></div>';
+            content += '<p class="help-text">Press BACK to return</p>';
+
+            displayOutput(content);
+        }
+
+        // System Information (Option 099)
+        function showSystemInfo() {
+            currentScreen = 'system-info';
+            const content = `
+                <div class="highlight">
+                <h2>SYSTEM INFORMATION</h2>
+                </div>
+                <div class="divider"></div>
+                <p><span class="field-label">System Version:</span> <span class="field-value">IMDS Training Simulator v2.0</span></p>
+                <p><span class="field-label">Purpose:</span> <span class="field-value">Educational Training for 2A5X2 AFSC</span></p>
+                <p><span class="field-label">User:</span> <span class="field-value">${sessionData.username}</span></p>
+                <p><span class="field-label">Session Start:</span> <span class="field-value">${new Date().toLocaleString()}</span></p>
+                <div class="divider"></div>
+                <p><span class="field-label">Database Status:</span> <span class="success">OPERATIONAL</span></p>
+                <p><span class="field-label">Aircraft Records:</span> <span class="field-value">${JSON.parse(localStorage.getItem('imds_aircraft')).length}</span></p>
+                <p><span class="field-label">Open JCNs:</span> <span class="field-value">${JSON.parse(localStorage.getItem('imds_jcns')).length}</span></p>
+                <p><span class="field-label">Inspection Records:</span> <span class="field-value">${JSON.parse(localStorage.getItem('imds_inspections')).length}</span></p>
+                <div class="divider"></div>
+                <p class="warning">*** FOR TRAINING USE ONLY - NOT CONNECTED TO ACTUAL IMDS ***</p>
+                <div class="divider"></div>
+                <p class="help-text">Press BACK to return to main menu</p>
+            `;
+            displayOutput(content);
+        }
+
+        // Process user input
+        function processInput() {
+            const input = document.getElementById('user-input').value.trim().toUpperCase();
+            document.getElementById('user-input').value = '';
+
+            if (!input) return;
+
+            // Global commands
+            if (input === 'M' || input === 'MENU') {
+                showMainMenu();
+                return;
+            }
+
+            if (input === 'H' || input === 'HELP') {
+                showHelp();
+                return;
+            }
+
+            if (input === 'C' || input === 'CLEAR') {
+                clearScreen();
+                return;
+            }
+
+            if (input === 'Q' || input === 'QUIT') {
+                goBack();
+                return;
+            }
+
+            // Screen-specific routing
+            routeInput(input);
+        }
+
+        function routeInput(input) {
+            switch(currentScreen) {
+                case 'main-menu':
+                    handleMainMenu(input);
+                    break;
+                case 'jcn-menu':
+                    handleJCNMenu(input);
+                    break;
+                case 'create-jcn':
+                    handleCreateJCN(input);
+                    break;
+                case 'view-jcn':
+                    handleViewJCN(input);
+                    break;
+                case 'status-menu':
+                    handleStatusMenu(input);
+                    break;
+                case 'queries-menu':
+                    handleQueriesMenu(input);
+                    break;
+                case 'inspection-menu':
+                    handleInspectionMenu(input);
+                    break;
+                default:
+                    displayOutput('<p class="error">INVALID SCREEN STATE</p>');
+            }
+        }
+
+        function handleMainMenu(input) {
+            navigationHistory.push('main-menu');
+
+            switch(input) {
+                case '012':
+                    showJCNMenu();
+                    break;
+                case '022':
+                    showStatusMenu();
+                    break;
+                case '023':
+                    showQueriesMenu();
+                    break;
+                case '051':
+                    showInspectionMenu();
+                    break;
+                case '099':
+                    showSystemInfo();
+                    break;
+                default:
+                    displayOutput(`<p class="error">INVALID SELECTION: ${input}</p><p>Press BACK to return to menu</p>`);
+            }
+        }
+
+        function handleJCNMenu(input) {
+            navigationHistory.push('jcn-menu');
+
+            switch(input) {
+                case '1':
+                    showCreateJCN();
+                    break;
+                case '2':
+                    showViewJCN();
+                    break;
+                case '3':
+                    listAllJCNs();
+                    break;
+                case '4':
+                    displayOutput('<p class="warning">CLOSE JCN function - Enter JCN to close:</p>');
+                    currentScreen = 'close-jcn';
+                    break;
+                case '5':
+                    displayOutput('<p class="warning">ADD CORRECTIVE ACTION - Enter JCN:</p>');
+                    currentScreen = 'add-action';
+                    break;
+                default:
+                    displayOutput(`<p class="error">INVALID SELECTION: ${input}</p><p>Press BACK to return to menu</p>`);
+            }
+        }
+
+        function handleCreateJCN(input) {
+            // Parse input format: TAIL:86-0001,WUC:23400,DISC:LEAK,PRI:1,SYM:X
+            const fields = {};
+            const pairs = input.split(',');
+
+            pairs.forEach(pair => {
+                const [key, ...valueParts] = pair.split(':');
+                const value = valueParts.join(':');
+                if (key && value) {
+                    fields[key.trim()] = value.trim();
+                }
+            });
+
+            if (!fields.TAIL || !fields.WUC || !fields.DISC || !fields.PRI || !fields.SYM) {
+                displayOutput(`
+                    <p class="error">MISSING REQUIRED FIELDS</p>
+                    <p>Required: TAIL, WUC, DISC, PRI, SYM</p>
+                    <p>You entered: ${Object.keys(fields).join(', ')}</p>
+                    <div class="divider"></div>
+                    <p>Press BACK to try again</p>
+                `);
+                return;
+            }
+
+            // Generate JCN
+            const jcns = JSON.parse(localStorage.getItem('imds_jcns')) || [];
+            const newJCN = {
+                jcn: generateJCN(),
+                tailNumber: fields.TAIL,
+                wuc: fields.WUC,
+                discrepancy: fields.DISC,
+                whenDiscovered: new Date().toISOString().split('T')[0],
+                discoveredBy: sessionData.username,
+                status: 'OPEN',
+                priority: fields.PRI,
+                symbol: fields.SYM,
+                etic: calculateETIC(fields.PRI)
+            };
+
+            jcns.push(newJCN);
+            localStorage.setItem('imds_jcns', JSON.stringify(jcns));
+
+            displayOutput(`
+                <div class="success">
+                <h3>JCN CREATED SUCCESSFULLY</h3>
+                </div>
+                <div class="divider"></div>
+                <p><span class="field-label">JCN Number:</span> <span class="highlight">${newJCN.jcn}</span></p>
+                <p><span class="field-label">Tail Number:</span> ${newJCN.tailNumber}</p>
+                <p><span class="field-label">WUC:</span> ${newJCN.wuc}</p>
+                <p><span class="field-label">Discrepancy:</span> ${newJCN.discrepancy}</p>
+                <p><span class="field-label">Priority:</span> ${newJCN.priority}</p>
+                <p><span class="field-label">Symbol:</span> ${newJCN.symbol}</p>
+                <p><span class="field-label">ETIC:</span> ${newJCN.etic}</p>
+                <div class="divider"></div>
+                <p>Press BACK to return to JCN menu</p>
+            `);
+        }
+
+        function handleViewJCN(input) {
+            const jcns = JSON.parse(localStorage.getItem('imds_jcns')) || [];
+            const jcn = jcns.find(j => j.jcn === input);
+
+            if (!jcn) {
+                displayOutput(`
+                    <p class="error">JCN NOT FOUND: ${input}</p>
+                    <p>Press BACK to try again</p>
+                `);
+                return;
+            }
+
+            displayOutput(`
+                <div class="highlight">
+                <h3>JCN DETAILS: ${jcn.jcn}</h3>
+                </div>
+                <div class="divider"></div>
+                <p><span class="field-label">Tail Number:</span> ${jcn.tailNumber}</p>
+                <p><span class="field-label">Work Unit Code:</span> ${jcn.wuc}</p>
+                <p><span class="field-label">Discrepancy:</span> ${jcn.discrepancy}</p>
+                <p><span class="field-label">When Discovered:</span> ${jcn.whenDiscovered}</p>
+                <p><span class="field-label">Discovered By:</span> ${jcn.discoveredBy}</p>
+                <p><span class="field-label">Status:</span> <span class="${jcn.status === 'OPEN' ? 'warning' : 'success'}">${jcn.status}</span></p>
+                <p><span class="field-label">Priority:</span> ${jcn.priority}</p>
+                <p><span class="field-label">Symbol:</span> ${jcn.symbol}</p>
+                <p><span class="field-label">ETIC:</span> ${jcn.etic}</p>
+                <div class="divider"></div>
+                <p>Press BACK to return</p>
+            `);
+        }
+
+        function handleStatusMenu(input) {
+            navigationHistory.push('status-menu');
+
+            switch(input) {
+                case '1':
+                    displayOutput('<p class="warning">Enter tail number to view status:</p>');
+                    currentScreen = 'view-status';
+                    break;
+                case '2':
+                    displayOutput('<p class="warning">UPDATE STATUS - Enter TAIL:STATUS (e.g., 86-0001:NMC):</p>');
+                    currentScreen = 'update-status';
+                    break;
+                case '3':
+                    viewAllAircraft();
+                    break;
+                case '4':
+                    displayOutput('<p class="warning">Enter status code (FMC/PMC/NMC):</p>');
+                    currentScreen = 'filter-status';
+                    break;
+                default:
+                    displayOutput(`<p class="error">INVALID SELECTION: ${input}</p><p>Press BACK to return to menu</p>`);
+            }
+        }
+
+        function handleQueriesMenu(input) {
+            navigationHistory.push('queries-menu');
+
+            switch(input) {
+                case '1':
+                    displayOutput('<p class="warning">Enter tail number:</p>');
+                    currentScreen = 'query-tail';
+                    break;
+                case '2':
+                    displayOutput('<p class="warning">Enter JCN:</p>');
+                    currentScreen = 'query-jcn';
+                    break;
+                case '3':
+                    displayOutput('<p class="warning">Enter WUC:</p>');
+                    currentScreen = 'query-wuc';
+                    break;
+                case '4':
+                    displayOutput('<p class="warning">Enter date range (START:END, e.g., 2025-10-01:2025-10-31):</p>');
+                    currentScreen = 'query-date';
+                    break;
+                case '5':
+                    displayOutput('<p class="warning">Enter tail number for history:</p>');
+                    currentScreen = 'query-history';
+                    break;
+                default:
+                    displayOutput(`<p class="error">INVALID SELECTION: ${input}</p><p>Press BACK to return to menu</p>`);
+            }
+        }
+
+        function handleInspectionMenu(input) {
+            navigationHistory.push('inspection-menu');
+
+            switch(input) {
+                case '1':
+                    displayOutput('<p class="warning">CREATE PREFLIGHT - Enter TAIL:INSPECTOR (e.g., 86-0001:SSgt Smith):</p>');
+                    currentScreen = 'create-preflight';
+                    break;
+                case '2':
+                    displayOutput('<p class="warning">CREATE POSTFLIGHT - Enter TAIL:INSPECTOR:</p>');
+                    currentScreen = 'create-postflight';
+                    break;
+                case '3':
+                    displayOutput('<p class="warning">CREATE PHASE - Enter TAIL:INSPECTOR:</p>');
+                    currentScreen = 'create-phase';
+                    break;
+                case '4':
+                    viewInspections();
+                    break;
+                case '5':
+                    displayOutput('<p class="warning">COMPLETE INSPECTION - Enter TAIL:TYPE (e.g., 86-0001:PREFLIGHT):</p>');
+                    currentScreen = 'complete-inspection';
+                    break;
+                default:
+                    displayOutput(`<p class="error">INVALID SELECTION: ${input}</p><p>Press BACK to return to menu</p>`);
+            }
+        }
+
+        // Helper functions
+        function generateJCN() {
+            const year = new Date().getFullYear().toString().slice(-2);
+            const jcns = JSON.parse(localStorage.getItem('imds_jcns')) || [];
+            const nextNum = (jcns.length + 1).toString().padStart(6, '0');
+            return `${year}1${nextNum}`;
+        }
+
+        function calculateETIC(priority) {
+            const today = new Date();
+            let daysToAdd = 7;
+
+            if (priority === '1') daysToAdd = 3;
+            else if (priority === '2') daysToAdd = 5;
+
+            today.setDate(today.getDate() + daysToAdd);
+            return today.toISOString().split('T')[0];
+        }
+
+        function loadScreen(screen) {
+            switch(screen) {
+                case 'main-menu':
+                    showMainMenu();
+                    break;
+                case 'jcn-menu':
+                    showJCNMenu();
+                    break;
+                case 'status-menu':
+                    showStatusMenu();
+                    break;
+                case 'queries-menu':
+                    showQueriesMenu();
+                    break;
+                case 'inspection-menu':
+                    showInspectionMenu();
+                    break;
+                default:
+                    showMainMenu();
+            }
+        }
+
+        // Handle Enter key
+        document.getElementById('user-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                processInput();
+            }
+        });
+    </script>
+</body>
+</html>
